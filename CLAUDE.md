@@ -21,12 +21,13 @@ Web app that extracts recipes from URLs, stripping away blog content and ads. Bu
 ## Deployment
 
 - Hosted on Render (free tier), deployed via Docker
-- `Dockerfile` — Python 3.13-slim, installs from `pyproject.toml`, runs uvicorn on port 10000
+- `Dockerfile` — Python 3.13-slim, installs exact versions from `uv.lock` via `uv sync --locked --no-dev`, runs uvicorn on port 10000
 - `render.yaml` — Render blueprint config (free plan, Docker runtime)
 - `.dockerignore` — excludes venv, caches, IDE files, `.git` from image
 
 ## Commands
 
-- Run: `python -m uvicorn app.main:app --reload`
-- Test: `pytest tests/`
-- Activate venv: `source venv_recipe/bin/activate`
+- Install: `uv sync`
+- Run: `uv run uvicorn app.main:app --reload`
+- Test: `uv run pytest tests/`
+- Upgrade deps: `uv lock --upgrade`, then run tests

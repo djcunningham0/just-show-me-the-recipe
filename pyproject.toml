@@ -16,15 +16,6 @@ dependencies = [
     "httpx2",
 ]
 
-[project.optional-dependencies]
-dev = [
-    "pytest",
-    "anyio",
-    "httpx",
-    "black",
-    "ruff",
-]
-
 [tool.black]
 preview = true
 enable-unstable-feature = ["hug_parens_with_braces_and_square_brackets"]
@@ -32,5 +23,9 @@ color = true
 
 [dependency-groups]
 dev = [
+    "anyio>=4.16.0",
+    "black>=26.12.0",
+    "httpx>=0.29.0",
     "pytest>=9.2.0",
+    "ruff>=0.17.8",
 ]

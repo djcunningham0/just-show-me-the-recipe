@@ -8,15 +8,13 @@ Currently deployed at https://justshowmetherecipe.onrender.com.
 ## Setup
 
 ```bash
-python -m venv venv_recipe
-source venv_recipe/bin/activate
-pip install .
+uv sync
 ```
 
 ## Run
 
 ```bash
-python -m uvicorn app.main:app --reload
+uv run uvicorn app.main:app --reload
 ```
 
 Then open http://localhost:8000.
