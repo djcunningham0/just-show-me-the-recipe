@@ -7,12 +7,12 @@ import pytest
 
 from app.models import ParseError
 from app.parser.pipeline import _recipe_cache, parse_recipe
+from app.parser.scrapers import extract_with_scraper
 from app.parser.structured import (
     _normalize_instructions,
     _normalize_time,
     extract_from_html,
 )
-from app.parser.scrapers import extract_with_scraper
 
 # -- Fixtures: sample HTML snippets --
 

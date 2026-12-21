@@ -58,11 +58,11 @@ def validate_url(url: str, request_host: str | None = None) -> None:
 
     try:
         addrinfos = socket.getaddrinfo(hostname, None)
-    except socket.gaierror:
+    except socket.gaierror as e:
         logger.warning("DNS resolution failed for %s", hostname)
         raise ParseError(
             "network", "Couldn't find that website. Check the URL for typos."
-        )
+        ) from e
 
     for _, _, _, _, sockaddr in addrinfos:
         ip = ipaddress.ip_address(sockaddr[0])
@@ -92,33 +92,41 @@ async def parse_recipe(url: str, request_host: str | None = None) -> Recipe:
         ) as client:
             response = await client.get(url)
             response.raise_for_status()
-    except httpx2.TimeoutException:
+    except httpx2.TimeoutException as e:
         logger.warning("Timeout fetching %s", url)
-        raise ParseError("network", "Request timed out. The site may be slow or down.")
-    except httpx2.ConnectError:
+        raise ParseError(
+            "network", "Request timed out. The site may be slow or down."
+        ) from e
+    except httpx2.ConnectError as e:
         logger.warning("Connection error fetching %s", url)
         raise ParseError(
             "network",
             "Couldn't connect to the site. It may be down or the URL may be wrong.",
-        )
+        ) from e
     except httpx2.HTTPStatusError as e:
         status = e.response.status_code
         logger.warning("HTTP %d from %s", status, url)
         if status in (401, 403):
-            msg = "This site blocked the request. It may require a login or restrict automated access."
+            msg = (
+                "This site blocked the request. "
+                "It may require a login or restrict automated access."
+            )
         elif status == 404:
-            msg = "Page not found. Double-check the URL and make sure it points to a recipe page."
+            msg = (
+                "Page not found. "
+                "Double-check the URL and make sure it points to a recipe page."
+            )
         elif status >= 500:
             msg = "The recipe site is having server issues. Try again in a few minutes."
         else:
             msg = f"The site returned an error (HTTP {status})."
-        raise ParseError("http", msg)
+        raise ParseError("http", msg) from e
     except httpx2.RequestError as e:
         logger.warning("Request error fetching %s: %s", url, e)
         raise ParseError(
             "network",
             "Something went wrong fetching that page. Check the URL and try again.",
-        )
+        ) from e
 
     logger.info(
         "Fetched %s (HTTP %d, %d bytes)", url, response.status_code, len(response.text)

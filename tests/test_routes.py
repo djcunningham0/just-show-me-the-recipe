@@ -9,7 +9,7 @@ from app.main import app
 from app.models import ParseError, Recipe
 
 
-@pytest.fixture()
+@pytest.fixture
 def client():
     return TestClient(app)
 

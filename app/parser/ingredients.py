@@ -31,7 +31,8 @@ def _parse_single(raw: str) -> ParsedIngredient:
             preparation=_extract_text(result.preparation),
             comment=_extract_text(result.comment),
         )
-    except Exception:
+    # the NLP parser can raise arbitrary errors on odd input
+    except Exception:  # noqa: BLE001
         logger.debug("Failed to parse ingredient: %s", raw)
         return ParsedIngredient(raw=raw, name=raw)
 
@@ -55,7 +56,7 @@ _NUMBER = r"[\d½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]\S*\s*"
 
 
 def _is_implied_quantity(amt, sentence: str) -> bool:
-    """Check whether a string unit appears in the sentence without a number before it."""
+    """Check whether a unit appears in the sentence without a number before it."""
     if not isinstance(amt.unit, str) or not amt.unit:
         return False
     return not re.search(_NUMBER + re.escape(amt.unit), sentence, re.IGNORECASE)

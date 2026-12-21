@@ -39,7 +39,8 @@ def extract_with_scraper(url: str, html: str) -> Recipe | None:
         try:
             val = method()
             return val if val else None
-        except Exception:
+        # site-specific scrapers raise a variety of exception types
+        except Exception:  # noqa: BLE001
             return None
 
     title = _safe_get(scraper.title) or "Untitled Recipe"

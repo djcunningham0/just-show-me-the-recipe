@@ -89,12 +89,14 @@ async def recipe(request: Request, url: str = ""):
     logger.info("Served recipe %r from %s", result.title, url)
     parsed_ingredients_json = ""
     if result.parsed_ingredients:
-        parsed_ingredients_json = json.dumps({
-            "parsedIngredients": [
-                ing.model_dump() for ing in result.parsed_ingredients
-            ],
-            "steps": result.steps,
-        })
+        parsed_ingredients_json = json.dumps(
+            {
+                "parsedIngredients": [
+                    ing.model_dump() for ing in result.parsed_ingredients
+                ],
+                "steps": result.steps,
+            }
+        )
     return templates.TemplateResponse(
         request,
         "recipe.html",
