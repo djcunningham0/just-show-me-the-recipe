@@ -104,6 +104,13 @@ async def parse_recipe(url: str, request_host: str | None = None) -> Recipe:
     except requests.exceptions.HTTPError as e:
         status = e.response.status_code
         logger.warning("HTTP %d from %s", status, url)
+        # Cloudflare sets this header when it serves a bot challenge instead of the page
+        if e.response.headers.get("cf-mitigated") == "challenge":
+            raise ParseError(
+                "bot_protection",
+                "This site uses bot protection that blocks tools like this one. "
+                "You can still view the recipe on the original site.",
+            ) from e
         if status in (401, 403):
             msg = (
                 "This site blocked the request. "

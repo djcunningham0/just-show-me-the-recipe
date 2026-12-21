@@ -335,9 +335,14 @@ def _clear_cache():
     _recipe_cache.clear()
 
 
-def _make_mock_response(html: str, status_code: int = 200) -> requests.Response:
+def _make_mock_response(
+    html: str,
+    status_code: int = 200,
+    headers: dict[str, str] | None = None,
+) -> requests.Response:
     """Create a mock curl_cffi Response with the given HTML content."""
     response = requests.Response()
+    response.headers = requests.Headers(headers)
     response.status_code = status_code
     response.ok = 200 <= status_code < 400
     response.content = html.encode()
@@ -406,6 +411,24 @@ async def test_pipeline_http_error(mock_client_cls):
 
     with pytest.raises(ParseError, match="blocked the request"):
         await parse_recipe("https://example.com/blocked")
+
+
+@pytest.mark.anyio
+@patch("app.parser.pipeline.requests.AsyncSession")
+async def test_pipeline_bot_protection(mock_client_cls):
+    """parse_recipe raises a bot_protection ParseError on a Cloudflare challenge."""
+    mock_client = AsyncMock()
+    resp = _make_mock_response(
+        "<title>Just a moment...</title>",
+        status_code=403,
+        headers={"cf-mitigated": "challenge"},
+    )
+    mock_client.get.return_value = resp
+    mock_client_cls.return_value.__aenter__.return_value = mock_client
+
+    with pytest.raises(ParseError, match="bot protection") as exc_info:
+        await parse_recipe("https://example.com/protected")
+    assert exc_info.value.error_type == "bot_protection"
 
 
 @pytest.mark.anyio
