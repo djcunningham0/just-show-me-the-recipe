@@ -11,6 +11,13 @@ Currently deployed at https://justshowmetherecipe.onrender.com.
 uv sync
 ```
 
+To lint and format with ruff on each commit, install the git hook:
+
+```bash
+uv tool install pre-commit
+pre-commit install
+```
+
 ## Run
 
 ```bash
