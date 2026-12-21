@@ -7,19 +7,19 @@ dependencies = [
     "fastapi",
     "uvicorn[standard]",
     "jinja2",
+    "curl_cffi",
     "extruct",
     "recipe-scrapers",
     "python-multipart",
     "slowapi",
     "cachetools",
     "ingredient-parser-nlp",
-    "httpx2",
 ]
 
 [dependency-groups]
 dev = [
     "anyio>=4.16.0",
-    "httpx>=0.29.0",
+    "httpx2",
     "pytest>=9.2.0",
     "ruff>=0.17.8",
 ]
