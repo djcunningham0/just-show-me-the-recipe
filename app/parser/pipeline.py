@@ -5,8 +5,8 @@ import logging
 import socket
 from urllib.parse import urlparse
 
-import httpx2
 from cachetools import TTLCache
+from curl_cffi import requests
 
 from app.models import ParseError, Recipe
 from app.parser.heuristic import extract_heuristic
@@ -19,11 +19,9 @@ logger = logging.getLogger(__name__)
 # In-memory cache: up to 128 recipes, 30-minute TTL
 _recipe_cache: TTLCache[str, Recipe] = TTLCache(maxsize=128, ttl=30 * 60)
 
-USER_AGENT = (
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-    "AppleWebKit/537.36 (KHTML, like Gecko) "
-    "Chrome/120.0.0.0 Safari/537.36"
-)
+# Impersonate a real browser's TLS/HTTP fingerprint (and headers) so bot protection
+# like Cloudflare doesn't reject the request outright
+IMPERSONATE = "chrome"
 
 
 _BLOCKED_NETWORKS = [
@@ -85,25 +83,25 @@ async def parse_recipe(url: str, request_host: str | None = None) -> Recipe:
     logger.info("Parsing recipe from %s", url)
     validate_url(url, request_host)
     try:
-        async with httpx2.AsyncClient(
+        async with requests.AsyncSession(
+            impersonate=IMPERSONATE,
             timeout=10.0,
-            follow_redirects=True,
-            headers={"User-Agent": USER_AGENT},
-        ) as client:
-            response = await client.get(url)
+            allow_redirects=True,
+        ) as session:
+            response = await session.get(url)
             response.raise_for_status()
-    except httpx2.TimeoutException as e:
+    except requests.exceptions.Timeout as e:
         logger.warning("Timeout fetching %s", url)
         raise ParseError(
             "network", "Request timed out. The site may be slow or down."
         ) from e
-    except httpx2.ConnectError as e:
+    except requests.exceptions.ConnectionError as e:
         logger.warning("Connection error fetching %s", url)
         raise ParseError(
             "network",
             "Couldn't connect to the site. It may be down or the URL may be wrong.",
         ) from e
-    except httpx2.HTTPStatusError as e:
+    except requests.exceptions.HTTPError as e:
         status = e.response.status_code
         logger.warning("HTTP %d from %s", status, url)
         if status in (401, 403):
@@ -121,7 +119,7 @@ async def parse_recipe(url: str, request_host: str | None = None) -> Recipe:
         else:
             msg = f"The site returned an error (HTTP {status})."
         raise ParseError("http", msg) from e
-    except httpx2.RequestError as e:
+    except requests.exceptions.RequestException as e:
         logger.warning("Request error fetching %s: %s", url, e)
         raise ParseError(
             "network",
