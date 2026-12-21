@@ -2,7 +2,7 @@
 
 from unittest.mock import AsyncMock, patch
 
-import httpx
+import httpx2
 import pytest
 
 from app.models import ParseError
@@ -335,17 +335,17 @@ def _clear_cache():
     _recipe_cache.clear()
 
 
-def _make_mock_response(html: str, status_code: int = 200) -> httpx.Response:
-    """Create a mock httpx.Response with the given HTML content."""
-    return httpx.Response(
+def _make_mock_response(html: str, status_code: int = 200) -> httpx2.Response:
+    """Create a mock httpx2.Response with the given HTML content."""
+    return httpx2.Response(
         status_code=status_code,
         text=html,
-        request=httpx.Request("GET", "https://example.com"),
+        request=httpx2.Request("GET", "https://example.com"),
     )
 
 
 @pytest.mark.anyio
-@patch("app.parser.pipeline.httpx.AsyncClient")
+@patch("app.parser.pipeline.httpx2.AsyncClient")
 async def test_pipeline_tier1_success(mock_client_cls):
     """parse_recipe returns Tier 1 result when structured data exists."""
     mock_client = AsyncMock()
@@ -358,7 +358,7 @@ async def test_pipeline_tier1_success(mock_client_cls):
 
 
 @pytest.mark.anyio
-@patch("app.parser.pipeline.httpx.AsyncClient")
+@patch("app.parser.pipeline.httpx2.AsyncClient")
 async def test_pipeline_falls_through_to_heuristic(mock_client_cls):
     """parse_recipe falls through to Tier 3 when Tier 1 and 2 fail."""
     mock_client = AsyncMock()
@@ -371,7 +371,7 @@ async def test_pipeline_falls_through_to_heuristic(mock_client_cls):
 
 
 @pytest.mark.anyio
-@patch("app.parser.pipeline.httpx.AsyncClient")
+@patch("app.parser.pipeline.httpx2.AsyncClient")
 async def test_pipeline_no_recipe_raises(mock_client_cls):
     """parse_recipe raises ParseError when no tier finds a recipe."""
     mock_client = AsyncMock()
@@ -383,11 +383,11 @@ async def test_pipeline_no_recipe_raises(mock_client_cls):
 
 
 @pytest.mark.anyio
-@patch("app.parser.pipeline.httpx.AsyncClient")
+@patch("app.parser.pipeline.httpx2.AsyncClient")
 async def test_pipeline_timeout(mock_client_cls):
     """parse_recipe raises ParseError on timeout."""
     mock_client = AsyncMock()
-    mock_client.get.side_effect = httpx.TimeoutException("timed out")
+    mock_client.get.side_effect = httpx2.TimeoutException("timed out")
     mock_client_cls.return_value.__aenter__.return_value = mock_client
 
     with pytest.raises(ParseError, match="timed out"):
@@ -395,7 +395,7 @@ async def test_pipeline_timeout(mock_client_cls):
 
 
 @pytest.mark.anyio
-@patch("app.parser.pipeline.httpx.AsyncClient")
+@patch("app.parser.pipeline.httpx2.AsyncClient")
 async def test_pipeline_http_error(mock_client_cls):
     """parse_recipe raises ParseError on HTTP error status."""
     mock_client = AsyncMock()
@@ -408,7 +408,7 @@ async def test_pipeline_http_error(mock_client_cls):
 
 
 @pytest.mark.anyio
-@patch("app.parser.pipeline.httpx.AsyncClient")
+@patch("app.parser.pipeline.httpx2.AsyncClient")
 async def test_pipeline_caches_result(mock_client_cls):
     """Second call for the same URL returns cached result without fetching."""
     mock_client = AsyncMock()
@@ -419,5 +419,5 @@ async def test_pipeline_caches_result(mock_client_cls):
     second = await parse_recipe("https://example.com/cookies")
 
     assert first.title == second.title
-    # httpx.AsyncClient should only have been constructed once
+    # httpx2.AsyncClient should only have been constructed once
     assert mock_client_cls.call_count == 1

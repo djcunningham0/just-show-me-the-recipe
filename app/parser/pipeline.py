@@ -5,7 +5,7 @@ import logging
 import socket
 from urllib.parse import urlparse
 
-import httpx
+import httpx2
 from cachetools import TTLCache
 
 from app.models import ParseError, Recipe
@@ -85,23 +85,23 @@ async def parse_recipe(url: str, request_host: str | None = None) -> Recipe:
     logger.info("Parsing recipe from %s", url)
     validate_url(url, request_host)
     try:
-        async with httpx.AsyncClient(
+        async with httpx2.AsyncClient(
             timeout=10.0,
             follow_redirects=True,
             headers={"User-Agent": USER_AGENT},
         ) as client:
             response = await client.get(url)
             response.raise_for_status()
-    except httpx.TimeoutException:
+    except httpx2.TimeoutException:
         logger.warning("Timeout fetching %s", url)
         raise ParseError("network", "Request timed out. The site may be slow or down.")
-    except httpx.ConnectError:
+    except httpx2.ConnectError:
         logger.warning("Connection error fetching %s", url)
         raise ParseError(
             "network",
             "Couldn't connect to the site. It may be down or the URL may be wrong.",
         )
-    except httpx.HTTPStatusError as e:
+    except httpx2.HTTPStatusError as e:
         status = e.response.status_code
         logger.warning("HTTP %d from %s", status, url)
         if status in (401, 403):
@@ -113,7 +113,7 @@ async def parse_recipe(url: str, request_host: str | None = None) -> Recipe:
         else:
             msg = f"The site returned an error (HTTP {status})."
         raise ParseError("http", msg)
-    except httpx.RequestError as e:
+    except httpx2.RequestError as e:
         logger.warning("Request error fetching %s: %s", url, e)
         raise ParseError(
             "network",
