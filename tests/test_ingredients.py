@@ -62,6 +62,18 @@ def test_scaling_modifier_before_amount():
     assert abs(scaled - 2 / 3) < 0.01
 
 
+def test_parse_scant_before_amount():
+    result = _parse_single("Scant 1 cup milk")
+    assert result.amount == 1.0
+    assert result.unit == "cup"
+
+
+def test_parse_implicit_amount_kept():
+    result = _parse_single("pinch salt")
+    assert result.amount == 1.0
+    assert result.unit == "pinch"
+
+
 def test_scaling_range():
     """Scaling '2-3 cloves garlic' by 2x should give 4-6."""
     result = _parse_single("2-3 cloves garlic")
@@ -80,10 +92,9 @@ def test_scaling_range_half():
     assert scaled_max == 1.5
 
 
-def test_parse_normalizes_capitalized_tbsp():
-    """Capitalized 'Tbsp' is parsed by NLP as raw 'Tbsps'; we normalize to 'tbsp'."""
+def test_parse_capitalized_tbsp():
     result = _parse_single("2 Tbsp olive oil")
-    assert result.unit == "tbsp"
+    assert result.unit == "tablespoon"
     assert result.amount == 2.0
 
 

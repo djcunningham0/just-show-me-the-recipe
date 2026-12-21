@@ -1,6 +1,7 @@
 """Ingredient string parsing using ingredient-parser-nlp."""
 
 import logging
+import re
 from fractions import Fraction
 
 from ingredient_parser import parse_ingredient
@@ -36,18 +37,28 @@ def _parse_single(raw: str) -> ParsedIngredient:
 
 
 def _find_primary_amount(result):
-    """Return the first amount entry that has a real numeric quantity.
+    """Return the amount entry to use for display and scaling.
 
-    The NLP parser can return multiple entries — e.g. "Heaping 1/3 cup" yields
-    one for "Heaping" (empty quantity) and one for "1/3 cup".  We skip entries
-    whose quantity is empty or None so the actual number is used for scaling.
+    The NLP parser gives modifier words before the quantity an implied quantity
+    of 1, e.g. "Heaping 1/3 cup" yields "1 Heaping" and "1/3 cup". Prefer
+    entries whose quantity is written in the sentence, falling back to the first
+    entry so that genuinely implicit amounts like "pinch salt" are kept.
     """
-    if not result.amount:
+    amounts = [a for a in result.amount if a.quantity not in ("", None)]
+    if not amounts:
         return None
-    for amt in result.amount:
-        if amt.quantity != "" and amt.quantity is not None:
-            return amt
-    return None
+    explicit = [a for a in amounts if not _is_implied_quantity(a, result.sentence)]
+    return (explicit or amounts)[0]
+
+
+_NUMBER = r"[\d½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]\S*\s*"
+
+
+def _is_implied_quantity(amt, sentence: str) -> bool:
+    """Check whether a string unit appears in the sentence without a number before it."""
+    if not isinstance(amt.unit, str) or not amt.unit:
+        return False
+    return not re.search(_NUMBER + re.escape(amt.unit), sentence, re.IGNORECASE)
 
 
 def _extract_amount(amt) -> float | None:
@@ -64,21 +75,11 @@ def _extract_amount_max(amt) -> float | None:
     return _fraction_to_float(amt.quantity_max)
 
 
-_UNIT_NORMALIZE = {
-    "tbsps": "tbsp",
-    "tsps": "tsp",
-}
-
-
 def _extract_unit(amt) -> str | None:
-    """Extract unit as a plain string, normalizing common abbreviations."""
-    if amt is None:
+    """Extract unit as a plain string."""
+    if amt is None or not amt.unit:
         return None
-    unit = amt.unit
-    if not unit or unit == "":
-        return None
-    unit = str(unit)
-    return _UNIT_NORMALIZE.get(unit.lower(), unit)
+    return str(amt.unit)
 
 
 def _extract_name(result) -> str:
